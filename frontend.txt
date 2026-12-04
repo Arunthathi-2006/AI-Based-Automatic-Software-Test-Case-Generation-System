@@ -1,0 +1,497 @@
+===== index.html =====
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Based Intelligent Software Test Case Generation and Coverage Analysis System</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><span class="logo">⚡</span><b>TestGen<span>AI</span></b></div>
+  <nav id="nav">
+    <button data-a="nav" data-v="dashboard">📊 <em>Dashboard</em></button>
+    <button data-a="nav" data-v="input">📝 <em>Requirements</em></button>
+    <button data-a="nav" data-v="tests">🧪 <em>Test Cases</em><i id="b-tests">0</i></button>
+    <button data-a="nav" data-v="dups">🔁 <em>Duplicates</em><i id="b-dups">0</i></button>
+    <button data-a="nav" data-v="missing">🔍 <em>Missing Scenarios</em><i id="b-miss">0</i></button>
+    <button data-a="nav" data-v="coverage">🎯 <em>Coverage</em></button>
+  </nav>
+</aside>
+
+<main>
+  <header class="top">
+    <h1>AI-Based Intelligent Software Test Case Generation and Coverage Analysis System</h1>
+    <span class="chip" id="engine"></span>
+  </header>
+
+  <section id="v-dashboard" class="view">
+    <div class="card hero">
+      <h2>Welcome 👋</h2>
+      <p>Enter software requirements in plain English, generate positive, negative, boundary and edge test cases, remove duplicates, find missing scenarios and measure requirement coverage. Everything is saved in your browser.</p>
+      <button class="btn" data-a="nav" data-v="input">Start with requirements →</button>
+    </div>
+    <div class="stats" id="d-stats"></div>
+    <div class="grid2">
+      <div class="card"><h3>Test case distribution</h3><div class="chartbox"><canvas id="c-types"></canvas></div></div>
+      <div class="card"><h3>Modules</h3>
+        <div class="mods">
+          <button data-a="nav" data-v="input"><b>📝 Requirements</b><small>Type or upload requirements</small></button>
+          <button data-a="nav" data-v="tests"><b>🧪 Test Cases</b><small>Search, edit, export CSV</small></button>
+          <button data-a="nav" data-v="dups"><b>🔁 Duplicates</b><small>Find similar test cases</small></button>
+          <button data-a="nav" data-v="missing"><b>🔍 Missing</b><small>Gaps and suggestions</small></button>
+          <button data-a="nav" data-v="coverage"><b>🎯 Coverage</b><small>Charts and progress</small></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-input" class="view">
+    <div class="card">
+      <h3>Software Requirements</h3>
+      <p class="muted">One requirement per line, in simple English. Include limits like “at least 8 characters” or “between 18 and 60” to get boundary tests.</p>
+      <textarea id="req" rows="12" placeholder="e.g. The password must be at least 8 characters and at most 16 characters."></textarea>
+      <div class="row">
+        <button class="btn" data-a="generate">✨ Generate Test Cases</button>
+        <label class="btn ghost">📁 Upload .txt file<input type="file" id="file" accept=".txt,.md,text/plain" hidden></label>
+        <button class="btn ghost" data-a="sample">Load sample</button>
+        <button class="btn ghost" data-a="clearReq">Clear</button>
+        <span class="muted" id="req-count"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-tests" class="view">
+    <div class="card">
+      <div class="row">
+        <input id="q" type="search" placeholder="Search test cases…">
+        <select id="ftype"><option value="">All types</option></select>
+        <button class="btn" data-a="add">＋ Add</button>
+        <button class="btn ghost" data-a="csv">⬇ Download CSV</button>
+        <button class="btn danger" data-a="clearAll">Delete all</button>
+      </div>
+      <div class="muted" id="t-count"></div>
+      <div class="tw"><table><thead><tr><th>ID</th><th>Req</th><th>Test Scenario</th><th>Input Data</th><th>Test Steps</th><th>Expected Result</th><th>Type</th><th></th></tr></thead><tbody id="t-body"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="v-dups" class="view">
+    <div class="card">
+      <div class="row"><h3 id="d-sum">Duplicates</h3><button class="btn danger" data-a="rmAllDups">🗑 Remove all duplicates</button></div>
+      <p class="muted">Test cases are flagged when the input data is identical and token overlap (Jaccard) across type, requirement, steps and expected result is at least 85%.</p>
+      <div class="tw"><table><thead><tr><th>Duplicate</th><th>Similar to</th><th>Scenario</th><th>Similarity</th><th></th></tr></thead><tbody id="dup-body"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="v-missing" class="view">
+    <div class="card">
+      <div class="row"><h3 id="m-sum">Missing scenarios</h3><button class="btn" data-a="addAllSug">＋ Add all suggestions</button></div>
+      <p class="muted">Each requirement should have positive, negative and edge tests, plus boundary tests when it mentions a limit.</p>
+      <div id="m-list"></div>
+    </div>
+  </section>
+
+  <section id="v-coverage" class="view">
+    <div class="stats" id="c-stats"></div>
+    <div class="grid2">
+      <div class="card"><h3>Requirement coverage</h3><div class="chartbox"><canvas id="c-cov"></canvas></div></div>
+      <div class="card"><h3>Test cases per requirement</h3><div class="chartbox"><canvas id="c-req"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Requirement details</h3><div id="cov-list"></div></div>
+  </section>
+</main>
+
+<dialog id="modal">
+  <h3 id="m-title">Edit test case</h3>
+  <input type="hidden" id="m-id">
+  <label>Requirement<select id="m-req"></select></label>
+  <label>Type<select id="m-type"></select></label>
+  <label>Test Scenario<input id="m-scn"></label>
+  <label>Input Data<input id="m-in"></label>
+  <label>Test Steps<textarea id="m-steps" rows="4"></textarea></label>
+  <label>Expected Result<textarea id="m-exp" rows="2"></textarea></label>
+  <div class="row"><button class="btn" data-a="saveModal">Save</button><button class="btn ghost" data-a="closeModal">Cancel</button></div>
+</dialog>
+<div id="toast"></div>
+<script src="script.js"></script>
+</body>
+</html>
+
+
+===== style.css =====
+:root{--bg:#070d1c;--panel:#0e1a33;--panel2:#13244a;--line:#1f335f;--text:#e6edf8;--muted:#8fa3c7;--blue:#3b82f6;--cyan:#38bdf8;--red:#f87171;--green:#34d399;--amber:#fbbf24}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#10285a55,transparent),var(--bg);color:var(--text);display:flex;min-height:100vh}
+.side{width:230px;background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.25rem;margin:4px 8px 22px}
+.brand span{color:var(--cyan)}.logo{background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:10px;padding:4px 8px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--muted);padding:11px 12px;border-radius:10px;cursor:pointer;font-size:.95rem;text-align:left;transition:.2s}
+nav button em{font-style:normal;flex:1}
+nav button:hover{background:var(--panel2);color:var(--text);transform:translateX(3px)}
+nav button.on{background:linear-gradient(90deg,#2563eb55,#2563eb15);color:#fff;box-shadow:inset 3px 0 var(--blue)}
+nav i{font-style:normal;font-size:.72rem;background:var(--blue);color:#fff;border-radius:99px;padding:1px 7px}
+main{flex:1;min-width:0;padding:22px clamp(14px,3vw,34px) 40px}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:clamp(1.05rem,2.2vw,1.55rem);background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.3}
+h2,h3{margin-bottom:8px}
+.chip{font-size:.75rem;color:var(--cyan);border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:5px 12px}
+.view{display:none}.view.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,var(--panel),#0b1630);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;transition:.25s}
+.card:hover{border-color:#2d4a85}
+.hero{background:linear-gradient(135deg,#1d4ed8aa,#0e1a33 70%);}
+.hero p{color:#cdd9f0;max-width:760px;margin-bottom:14px;line-height:1.55}
+.muted{color:var(--muted);font-size:.85rem;margin:4px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;transition:.25s}
+.stat:hover{transform:translateY(-4px);border-color:var(--blue);box-shadow:0 10px 24px #0006}
+.stat small{color:var(--muted);display:block}.stat b{font-size:1.8rem;color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.chartbox{position:relative;height:270px}
+.mods{display:grid;gap:8px}
+.mods button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 14px;text-align:left;cursor:pointer;transition:.2s}
+.mods button:hover{border-color:var(--cyan);transform:translateX(4px)}.mods small{display:block;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.btn{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:.9rem;transition:.2s;display:inline-block}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px #2563eb55}
+.btn.ghost{background:var(--panel2);border:1px solid var(--line)}.btn.danger{background:#7f1d1d;border:1px solid #b91c1c}
+.btn.sm{padding:5px 9px;font-size:.78rem}
+input,select,textarea{background:#091226;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;width:100%}
+.row input,.row select{width:auto;flex:1;min-width:150px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:transparent}
+textarea{resize:vertical;line-height:1.5}
+.tw{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:900px}
+th,td{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel2);color:var(--muted);position:sticky;top:0}
+tr:hover td{background:#13244a66}
+td.pre{white-space:pre-line}
+.tag{border-radius:99px;padding:2px 10px;font-size:.75rem;font-weight:600;color:#06101f;white-space:nowrap}
+.t-Positive{background:var(--cyan)}.t-Negative{background:var(--red)}.t-Boundary{background:var(--amber)}.t-Edge{background:#a78bfa}
+.ok{color:var(--green)}.bad{color:var(--red)}
+.item{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.item>div{flex:1;min-width:220px}.item small{color:var(--muted);display:block;margin-top:3px;white-space:pre-line}
+.bar{height:9px;background:#0a1530;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:99px;transform-origin:left;animation:grow .9s ease}
+@keyframes grow{from{transform:scaleX(0)}}
+.empty{text-align:center;color:var(--muted);padding:30px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,94vw);margin:auto}
+dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}
+dialog label{display:block;margin:10px 0;color:var(--muted);font-size:.85rem}
+dialog label>*{margin-top:4px;color:var(--text)}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--blue);padding:12px 18px;border-radius:12px;opacity:0;transform:translateY(20px);transition:.3s;pointer-events:none;z-index:99}
+#toast.show{opacity:1;transform:none}
+@media(max-width:860px){
+ body{flex-direction:column}
+ .side{width:100%;height:auto;position:sticky;z-index:10;padding:8px;border-right:0;border-bottom:1px solid var(--line)}
+ .brand{margin:0 4px 8px}
+ nav{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}
+ nav button{white-space:nowrap;padding:8px 12px}
+ nav button:hover{transform:none}
+}
+
+===== script.js =====
+'use strict';
+/* =====================================================================
+   1. CONFIG + STORAGE
+   ===================================================================== */
+const KEY = 'tcgen.state.v1';
+const TYPES = ['Positive', 'Negative', 'Boundary', 'Edge'];
+const COLORS = { Positive: '#38bdf8', Negative: '#f87171', Boundary: '#fbbf24', Edge: '#a78bfa' };
+const SAMPLE = [
+  'The user must be able to login with a registered email and password.',
+  'The user must be able to log in with a registered email and password.',
+  'The password must be at least 8 characters and at most 16 characters.',
+  'The system shall allow users to register with a valid email address.',
+  'The age of the applicant must be between 18 and 60 years.',
+  'Profile photo upload must accept files up to 5 MB.',
+  'The system should display a payment confirmation after a successful payment.',
+  'The search feature must return matching products.',
+  'The cart must enforce a quantity limit per order.'
+].join('\n');
+
+let state = { reqText: '', tests: [] };
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = t => (t.length > 70 ? t.slice(0, 67) + '…' : t);
+
+/* =====================================================================
+   2. REQUIREMENT ANALYSIS + GENERATION  (rule-based, NOT a trained model)
+   ---------------------------------------------------------------------
+   AIProvider is the single integration point. To use a real AI/NLP
+   backend, replace generateTestCases() with a fetch() call that returns
+   an array of { req, type, scenario, input, steps, expected }.
+   ===================================================================== */
+const parseReqs = text => text.split(/\n+/)
+  .map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean)
+  .map((t, i) => ({ id: 'R' + (i + 1), text: t }));
+
+const FIELDS = [ // [name, pattern, valid sample, invalid sample]
+  ['credentials', /log ?in|sign ?in/i, 'user@example.com / Secure@123', 'user@example.com / wrongPass'],
+  ['email', /e-?mail/i, 'user@example.com', 'user@@example'],
+  ['password', /password/i, 'Secure@123', 'abc'],
+  ['phone number', /phone|mobile/i, '9876543210', '98765abc'],
+  ['OTP', /\botp\b/i, '482910', '12ab'],
+  ['age', /\bage\b/i, '25', '-5'],
+  ['amount', /amount|payment|price/i, '500', 'abc'],
+  ['quantity', /quantity|cart|items?/i, '3', '-1'],
+  ['file', /upload|file|photo|image/i, 'report.pdf', 'malware.exe'],
+  ['date', /\bdate\b/i, '2026-12-31', '31/31/2026'],
+  ['search keyword', /search/i, 'laptop', '<script>x</script>'],
+  ['username', /user ?name/i, 'john_doe', 'john doe!!'],
+  ['input', /./, 'valid data', '@@invalid@@']
+];
+
+function analyse(text) {
+  const f = FIELDS.find(x => x[1].test(text));
+  let min = null, max = null, m;
+  if ((m = text.match(/between\s+(\d+)\s*(?:and|to|-)\s*(\d+)/i))) { min = +m[1]; max = +m[2]; }
+  else {
+    if ((m = text.match(/(?:at least|minimum(?: of)?|min\.?)\s*(\d+)/i))) min = +m[1];
+    if ((m = text.match(/(?:at most|maximum(?: of)?|max\.?|not exceed|up to|no more than)\s*(\d+)/i))) max = +m[1];
+  }
+  const unit = (text.match(/characters?|chars|digits?|MB|KB|years?/i) || [''])[0];
+  return { f, min, max, unit, chars: /char|digit/i.test(unit),
+    limited: min !== null || max !== null || /limit|maximum|minimum|range|exceed|at least|at most/i.test(text) };
+}
+
+function build(r, type, generic = false) {
+  const a = analyse(r.text), [name, , ok, bad] = a.f;
+  const st = act => `1. Open the screen that handles the ${name}\n2. ${act}\n3. Submit the form\n4. Observe the system response`;
+  const mk = (scenario, input, act, expected) => ({ req: r.id, type, scenario, input, steps: st(act), expected });
+  const accept = 'System accepts the input and completes the action successfully';
+  const reject = 'System rejects the input and shows a clear validation error';
+  if (type === 'Positive') return [mk(`Verify valid ${name} is accepted`, ok, `Enter valid ${name}`, accept)];
+  if (type === 'Negative') return [
+    mk(`Verify invalid ${name} is rejected`, bad, `Enter invalid ${name}`, reject),
+    mk(`Verify blank ${name} is rejected`, '(empty)', `Leave the ${name} blank`, 'System highlights the mandatory field and blocks submission')];
+  if (type === 'Edge') return [
+    mk(`${name}: whitespace-only value`, '"     "', `Enter only spaces in ${name}`, reject),
+    mk(`${name}: special characters / injection string`, "' OR 1=1 --  <b>!@#$%</b>", `Enter special characters in ${name}`, 'System sanitises or rejects the input; no error page or data leak'),
+    mk(`${name}: very long input`, '1000-character string', `Paste a 1000-character value in ${name}`, 'System handles it gracefully (truncates or shows a length error) without crashing')];
+  // Boundary
+  const fmt = n => a.chars ? `${n}-character string` : `${n}${a.unit ? ' ' + a.unit : ''}`;
+  let pts = [];
+  if (a.min !== null) pts.push([a.min - 1, false, 'just below the minimum'], [a.min, true, 'at the minimum'], [a.min + 1, true, 'just above the minimum']);
+  if (a.max !== null) pts.push([a.max - 1, true, 'just below the maximum'], [a.max, true, 'at the maximum'], [a.max + 1, false, 'just above the maximum']);
+  if (!pts.length && generic) pts = [['limit − 1', true, 'just below the limit'], ['limit', true, 'at the limit'], ['limit + 1', false, 'just above the limit']];
+  return pts.map(([n, valid, d]) => mk(`${name}: value ${d}`, typeof n === 'number' ? fmt(n) : n, `Enter a value ${d}`, valid ? accept : reject));
+}
+
+const AIProvider = {
+  label: 'Rule-based analyser (JavaScript heuristics, not a trained AI model)',
+  async generateTestCases(reqs) { return reqs.flatMap(r => TYPES.flatMap(t => build(r, t))); }
+};
+
+/* =====================================================================
+   3. ANALYTICS: duplicates, missing scenarios, coverage
+   ===================================================================== */
+const nextId = () => 'TC' + String(Math.max(0, ...state.tests.map(t => parseInt(t.id.slice(2)) || 0)) + 1).padStart(3, '0');
+const addTests = arr => arr.forEach(t => state.tests.push({ ...t, id: nextId() }));
+const reqMap = () => Object.fromEntries(parseReqs(state.reqText).map(r => [r.id, r.text]));
+
+function findDups() {
+  const rm = reqMap(), T = state.tests, out = [], seen = new Set();
+  const tk = T.map(t => new Set(`${t.type} ${rm[t.req] || ''} ${t.input} ${t.steps} ${t.expected}`.toLowerCase().match(/[a-z0-9@._-]+/g) || []));
+  const sim = (a, b) => { let i = 0; a.forEach(x => b.has(x) && i++); return i / (a.size + b.size - i || 1); };
+  for (let i = 0; i < T.length; i++) {
+    if (seen.has(i)) continue;
+    for (let j = i + 1; j < T.length; j++) {
+      if (seen.has(j)) continue;
+      const s = sim(tk[i], tk[j]);
+      if (s >= 0.85 && T[i].input.trim().toLowerCase() === T[j].input.trim().toLowerCase()) { seen.add(j); out.push({ dup: T[j], orig: T[i], s }); }
+    }
+  }
+  return out;
+}
+
+function coverage() {
+  const rows = parseReqs(state.reqText).map(r => {
+    const mine = state.tests.filter(t => t.req === r.id), have = new Set(mine.map(t => t.type));
+    const need = ['Positive', 'Negative', 'Edge', ...(analyse(r.text).limited ? ['Boundary'] : [])];
+    const missing = need.filter(t => !have.has(t));
+    return { r, mine, need, missing, covered: mine.length > 0, depth: Math.round((need.length - missing.length) / need.length * 100) };
+  });
+  const n = rows.length || 1;
+  return { rows, pct: Math.round(rows.filter(x => x.covered).length / n * 100), full: Math.round(rows.filter(x => !x.missing.length).length / n * 100) };
+}
+
+function findMissing() {
+  const out = [];
+  coverage().rows.forEach(x => x.missing.forEach(t =>
+    build(x.r, t, true).forEach(s => out.push({ ...s, reason: `${x.r.id} has no ${t} test case` }))));
+  return out;
+}
+
+const counts = () => { const c = { total: state.tests.length }; TYPES.forEach(t => c[t] = state.tests.filter(x => x.type === t).length); return c; };
+
+/* =====================================================================
+   4. UI HELPERS
+   ===================================================================== */
+let view = 'dashboard', suggestions = [];
+const charts = {};
+if (window.Chart) { Chart.defaults.color = '#8fa3c7'; Chart.defaults.borderColor = 'rgba(143,163,199,.15)'; }
+function draw(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  const c = $('#' + id);
+  if (c && window.Chart) charts[id] = new Chart(c, cfg);
+  else if (c) c.parentElement.innerHTML = '<p class="empty">Chart.js could not load (check internet connection).</p>';
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+function countUp(el) {
+  const end = +el.dataset.n, suf = el.dataset.s || '', t0 = performance.now();
+  (function f(t) { const p = Math.min(1, (t - t0) / 600); el.textContent = Math.round(end * p) + suf; if (p < 1) requestAnimationFrame(f); })(t0);
+}
+const stat = (label, n, suf = '') => `<div class="stat"><small>${label}</small><b data-n="${n}" data-s="${suf}">0</b></div>`;
+const tag = t => `<span class="tag t-${esc(t)}">${esc(t)}</span>`;
+const bar = p => `<div class="bar"><i style="width:${p}%"></i></div>`;
+
+/* =====================================================================
+   5. VIEW RENDERERS
+   ===================================================================== */
+function rDash() {
+  const c = counts(), cv = coverage();
+  $('#d-stats').innerHTML = stat('Total test cases', c.total) + stat('Positive', c.Positive) + stat('Negative', c.Negative) +
+    stat('Boundary', c.Boundary) + stat('Edge', c.Edge) + stat('Requirement coverage', cv.pct, '%');
+  $$('#d-stats b').forEach(countUp);
+  draw('c-types', { type: 'doughnut', data: { labels: TYPES, datasets: [{ data: TYPES.map(t => c[t]), backgroundColor: TYPES.map(t => COLORS[t]), borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } } });
+}
+
+function rInput() {
+  if (document.activeElement !== $('#req')) $('#req').value = state.reqText;
+  $('#req-count').textContent = parseReqs(state.reqText).length + ' requirement(s) detected';
+}
+
+function rTests() {
+  const q = $('#q').value.toLowerCase(), ft = $('#ftype').value;
+  const list = state.tests.filter(t => (!ft || t.type === ft) && (!q || Object.values(t).join(' ').toLowerCase().includes(q)));
+  $('#t-count').textContent = `Showing ${list.length} of ${state.tests.length} test cases`;
+  $('#t-body').innerHTML = list.length ? list.map(t => `<tr><td>${esc(t.id)}</td><td>${esc(t.req)}</td><td>${esc(t.scenario)}</td><td>${esc(t.input)}</td>
+    <td class="pre">${esc(t.steps)}</td><td>${esc(t.expected)}</td><td>${tag(t.type)}</td>
+    <td style="white-space:nowrap"><button class="btn sm ghost" data-a="edit" data-id="${t.id}">Edit</button> <button class="btn sm danger" data-a="del" data-id="${t.id}">Delete</button></td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">No test cases yet. Add requirements and click “Generate Test Cases”.</td></tr>';
+}
+
+function rDups() {
+  const d = findDups();
+  $('#d-sum').textContent = `${d.length} duplicate test case(s) found`;
+  $('#dup-body').innerHTML = d.length ? d.map(x => `<tr><td>${esc(x.dup.id)} (${esc(x.dup.req)})</td><td>${esc(x.orig.id)} (${esc(x.orig.req)})</td>
+    <td>${esc(x.dup.scenario)}</td><td class="bad">${Math.round(x.s * 100)}%</td><td><button class="btn sm danger" data-a="del" data-id="${x.dup.id}">Remove</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">✅ No duplicates detected.</td></tr>';
+}
+
+function rMiss() {
+  suggestions = findMissing();
+  $('#m-sum').textContent = `${suggestions.length} suggested scenario(s)`;
+  $('#m-list').innerHTML = suggestions.length ? suggestions.map((s, i) => `<div class="item"><div><b>${esc(s.scenario)}</b> ${tag(s.type)}
+    <small>⚠ ${esc(s.reason)}\nInput: ${esc(s.input)}\nExpected: ${esc(s.expected)}</small></div>
+    <button class="btn sm" data-a="addSug" data-i="${i}">＋ Add</button></div>`).join('')
+    : '<p class="empty">✅ Every requirement has sufficient scenarios (or no requirements entered yet).</p>';
+}
+
+function rCov() {
+  const cv = coverage(), covered = cv.rows.filter(x => x.covered).length, unc = cv.rows.length - covered;
+  $('#c-stats').innerHTML = stat('Requirements', cv.rows.length) + stat('Covered', covered) + stat('Uncovered', unc) +
+    stat('Requirement coverage', cv.pct, '%') + stat('Fully covered (all types)', cv.full, '%');
+  $$('#c-stats b').forEach(countUp);
+  $('#cov-list').innerHTML = cv.rows.length ? cv.rows.map(x => `<div class="item"><div><b>${x.r.id}</b> ${esc(x.r.text)}
+    <small>${x.mine.length} test case(s)${x.missing.length ? ' · missing: ' + x.missing.join(', ') : ' · all expected types present'}</small>${bar(x.depth)}</div>
+    <b class="${x.covered ? 'ok' : 'bad'}">${x.covered ? '✔ Covered' : '✖ Uncovered'}</b></div>`).join('')
+    : '<p class="empty">Enter requirements first.</p>';
+  draw('c-cov', { type: 'doughnut', data: { labels: ['Covered', 'Uncovered'], datasets: [{ data: [covered, unc], backgroundColor: ['#3b82f6', '#f87171'], borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } } });
+  draw('c-req', { type: 'bar', data: { labels: cv.rows.map(x => x.r.id), datasets: TYPES.map(t => ({ label: t, backgroundColor: COLORS[t], data: cv.rows.map(x => x.mine.filter(m => m.type === t).length) })) },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } } });
+}
+
+function render() {
+  save();
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  $('#b-tests').textContent = state.tests.length;
+  $('#b-dups').textContent = findDups().length;
+  $('#b-miss').textContent = findMissing().length;
+  ({ dashboard: rDash, input: rInput, tests: rTests, dups: rDups, missing: rMiss, coverage: rCov })[view]();
+}
+
+/* =====================================================================
+   6. ACTIONS
+   ===================================================================== */
+function openModal(id) {
+  const t = state.tests.find(x => x.id === id) || { req: '', type: 'Positive', scenario: '', input: '', steps: '', expected: '' };
+  $('#m-title').textContent = id ? 'Edit ' + id : 'Add test case';
+  $('#m-id').value = id || '';
+  $('#m-req').innerHTML = '<option value="">(none)</option>' + parseReqs(state.reqText).map(r => `<option value="${r.id}">${r.id}: ${esc(short(r.text))}</option>`).join('');
+  $('#m-type').innerHTML = TYPES.map(x => `<option>${x}</option>`).join('');
+  $('#m-req').value = t.req; $('#m-type').value = t.type; $('#m-scn').value = t.scenario;
+  $('#m-in').value = t.input; $('#m-steps').value = t.steps; $('#m-exp').value = t.expected;
+  $('#modal').showModal();
+}
+
+const downloadCSV = () => {
+  if (!state.tests.length) return toast('No test cases to export');
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const rows = [['Test Case ID', 'Requirement', 'Test Scenario', 'Input Data', 'Test Steps', 'Expected Result', 'Test Type'],
+    ...state.tests.map(t => [t.id, t.req, t.scenario, t.input, t.steps, t.expected, t.type])];
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'test_cases.csv' });
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+const actions = {
+  nav: d => { view = d.v; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+  sample: () => { state.reqText = SAMPLE; render(); toast('Sample requirements loaded'); },
+  clearReq: () => { state.reqText = ''; render(); },
+  async generate() {
+    const reqs = parseReqs(state.reqText);
+    if (!reqs.length) return toast('Please enter at least one requirement');
+    if (state.tests.length && !confirm('Replace the existing test cases with newly generated ones?')) return;
+    const gen = await AIProvider.generateTestCases(reqs);
+    state.tests = []; addTests(gen);
+    view = 'tests'; render(); toast(`Generated ${gen.length} test cases from ${reqs.length} requirements`);
+  },
+  add: () => openModal(''),
+  edit: d => openModal(d.id),
+  del: d => { if (confirm('Delete ' + d.id + '?')) { state.tests = state.tests.filter(t => t.id !== d.id); render(); toast(d.id + ' deleted'); } },
+  clearAll: () => { if (state.tests.length && confirm('Delete ALL test cases?')) { state.tests = []; render(); } },
+  csv: downloadCSV,
+  closeModal: () => $('#modal').close(),
+  saveModal() {
+    const data = { req: $('#m-req').value, type: $('#m-type').value, scenario: $('#m-scn').value.trim(), input: $('#m-in').value, steps: $('#m-steps').value, expected: $('#m-exp').value };
+    if (!data.scenario) return toast('Scenario is required');
+    const id = $('#m-id').value;
+    if (id) Object.assign(state.tests.find(t => t.id === id), data); else addTests([data]);
+    $('#modal').close(); render(); toast('Saved');
+  },
+  rmAllDups() {
+    const d = findDups();
+    if (!d.length) return toast('No duplicates to remove');
+    const ids = new Set(d.map(x => x.dup.id));
+    state.tests = state.tests.filter(t => !ids.has(t.id)); render(); toast(`Removed ${ids.size} duplicate(s)`);
+  },
+  addSug: d => { addTests([suggestions[+d.i]]); render(); toast('Scenario added'); },
+  addAllSug: () => { if (!suggestions.length) return toast('Nothing to add'); const n = suggestions.length; addTests(suggestions); render(); toast(`Added ${n} scenarios`); }
+};
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) actions[b.dataset.a]?.(b.dataset); });
+$('#req').addEventListener('input', e => { state.reqText = e.target.value; save(); rInput(); });
+$('#q').addEventListener('input', rTests);
+$('#ftype').addEventListener('change', rTests);
+$('#file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => { state.reqText = String(fr.result); render(); toast('Loaded ' + f.name); };
+  fr.readAsText(f); e.target.value = '';
+});
+
+$('#ftype').insertAdjacentHTML('beforeend', TYPES.map(t => `<option>${t}</option>`).join(''));
+$('#engine').textContent = 'Engine: ' + AIProvider.label;
+render();
