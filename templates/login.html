@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block body_class %}login-page{% endblock %}{% block content %}
+<div class="login-wrap">
+ <section class="login-intro">
+  <div class="login-brand"><span class="logo">T</span> TestGen AI</div>
+  <h1>From requirements to test cases</h1>
+  <p>Generate test scenarios, run them and track quality in one workspace.</p>
+  <svg viewBox="0 0 320 190" width="320" aria-hidden="true" fill="none" stroke="#6D28D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+   <rect x="8" y="30" width="86" height="120" rx="10" stroke="#CFC2EE"/><path d="M24 56h52M24 74h40M24 92h52M24 110h30" stroke="#CFC2EE"/>
+   <path d="M102 90h30m-7-6 7 6-7 6"/>
+   <rect x="140" y="66" width="48" height="48" rx="12" fill="#F5F2FD"/><path d="M164 76l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+   <path d="M196 90h24m-7-6 7 6-7 6"/>
+   <rect x="228" y="30" width="84" height="120" rx="10" stroke="#CFC2EE"/><path d="M242 58l5 5 9-10M242 90l5 5 9-10M242 122l5 5 9-10"/><path d="M266 58h30M266 90h30M266 122h30" stroke="#CFC2EE"/>
+  </svg>
+ </section>
+ <section class="login-card">
+  <h2>Sign in</h2><p>Enter your account details to continue.</p>
+  <form method="post">
+   <label for="email">Username (email)</label><input id="email" type="email" name="email" autocomplete="username" required placeholder="you@example.com">
+   <label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required placeholder="Enter your password">
+   <button>Sign in</button>
+  </form>
+  <p class="switch">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+ </section>
+</div>{% endblock %}
